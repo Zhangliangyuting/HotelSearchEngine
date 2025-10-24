@@ -1,0 +1,53 @@
+services:
+  elasticsearch:
+    image: elasticsearch:7.12.1
+    container_name: es
+    environment:
+      - cluster.name=es-docker-cluster
+      - http.host=0.0.0.0
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+      - es-logs:/usr/share/elasticsearch/logs
+      - es-plugins:/usr/share/elasticsearch/plugins
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    networks:
+      - es-net
+    privileged: true
+
+  kibana:
+    image: kibana:7.12.1
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    ports:
+      - "5601:5601"
+    networks:
+      - es-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=lychee_hotel
+    ports:
+      - "3307:3306"
+    networks:
+      - es-net
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-sql:/docker-entrypoint-initdb.d   # 初始化SQL目录
+
+volumes:
+  es-data:
+  es-logs:
+  es-plugins:
+  mysql-data:          # <--- 定义 MySQL 数据卷
+
+networks:
+  es-net:
+    driver: bridge
